@@ -12,7 +12,7 @@ const MS_PER_DAY = 86_400_000;
 const AUTH_USERS = [
   { username: 'admin', password: 'admin123', role: 'admin', name: 'Luca Ngo' },
   { username: 'staff', password: 'staff123', role: 'staff', name: 'Minh Trần' },
-  { username: 'viewer', password: 'viewer123', role: 'viewer', name: 'Thảo Lê' }
+  { username: 'viewer', password: 'viewer123', role: 'viewer', name: 'Thảo Lê', tenantId: 'ten-03' }
 ];
 
 const roleLabels = {
@@ -250,8 +250,11 @@ function getSession() {
   }
 }
 
-function canCreateEdit() {
-  return ['admin', 'staff'].includes(getSession()?.role);
+function canCreateEdit(type = '', id = '') {
+  const role = getSession()?.role;
+  if (role === 'admin') return true;
+  if (role === 'staff') return !id && ['lease', 'payment'].includes(type);
+  return false;
 }
 
 function canDelete() {
@@ -262,8 +265,16 @@ function canReset() {
   return getSession()?.role === 'admin';
 }
 
+function isViewer() {
+  return getSession()?.role === 'viewer';
+}
+
+function viewerTenantId() {
+  return getSession()?.tenantId || '';
+}
+
 function actionButtons(type, id) {
-  const edit = canCreateEdit()
+  const edit = canCreateEdit(type, id)
     ? `<button class="action-btn" type="button" data-edit="${type}" data-id="${id}" title="Chỉnh sửa">✎</button>`
     : '';
   const remove = canDelete()
@@ -286,9 +297,21 @@ function applyPermissions() {
   $('#welcomeName').textContent = `Chào mừng trở lại, ${session.name.split(/\s+/)[0]}!`;
 
   $$('[data-action]').forEach(button => {
-    button.hidden = !canCreateEdit();
+    const type = button.dataset.action.replace('add-', '').replace('book-', '');
+    button.hidden = !canCreateEdit(type);
   });
   $('#resetDataBtn').hidden = !canReset();
+
+  $$('.nav-item').forEach(button => {
+    const view = button.dataset.view;
+    const allowed =
+      session.role === 'admin'
+        ? true
+        : session.role === 'staff'
+          ? ['apartments', 'leases', 'payments'].includes(view)
+          : ['apartments', 'leases'].includes(view);
+    button.hidden = !allowed;
+  });
 }
 
 const statusLabels = {
@@ -387,6 +410,7 @@ function renderApartments() {
     const lease = manager.activeLeaseForApartment(apartment.id);
     const tenant = lease ? manager.tenant(lease.tenantId) : null;
     const status = manager.apartmentStatus(apartment);
+    if (isViewer() && lease?.tenantId !== viewerTenantId()) return false;
     const matchesQuery = normalize(`${apartment.unitNumber} ${apartment.building} ${apartment.type} ${tenant?.name || ''}`).includes(query);
     const matchesStatus = state.apartmentFilter === 'all' || status === state.apartmentFilter;
     return matchesQuery && matchesStatus;
@@ -437,6 +461,7 @@ function renderLeases() {
     const apartment = manager.apartment(lease.apartmentId);
     const status = manager.leaseStatus(lease);
     const normalizedStatus = status === 'upcoming' ? 'active' : status;
+    if (isViewer() && lease.tenantId !== viewerTenantId()) return false;
     return normalize(`${lease.id} ${tenant?.name || ''} ${apartment?.unitNumber || ''} ${apartment?.building || ''}`).includes(query)
       && (state.leaseFilter === 'all' || normalizedStatus === state.leaseFilter);
   }).sort((a, b) => b.startDate.localeCompare(a.startDate));
@@ -463,6 +488,7 @@ function renderPayments() {
     const tenant = lease ? manager.tenant(lease.tenantId) : null;
     const apartment = lease ? manager.apartment(lease.apartmentId) : null;
     const status = manager.paymentStatus(payment);
+    if (isViewer() && lease?.tenantId !== viewerTenantId()) return false;
     return normalize(`${payment.id} ${payment.period} ${tenant?.name || ''} ${apartment?.unitNumber || ''}`).includes(query)
       && (state.paymentFilter === 'all' || status === state.paymentFilter);
   }).sort((a, b) => b.dueDate.localeCompare(a.dueDate));
@@ -491,6 +517,9 @@ function renderPayments() {
 
 function switchView(view, updateHash = true) {
   if (!labels[view]) view = 'dashboard';
+  const role = getSession()?.role;
+  if (role === 'viewer' && !['apartments', 'leases'].includes(view)) view = 'apartments';
+  if (role === 'staff' && ['dashboard', 'tenants'].includes(view)) view = 'apartments';
   state.currentView = view;
   $$('.view').forEach(panel => panel.classList.toggle('active', panel.dataset.viewPanel === view));
   $$('.nav-item').forEach(item => item.classList.toggle('active', item.dataset.view === view));
@@ -516,13 +545,13 @@ function selectGroup(name, label, value, options, settings = {}) {
 }
 
 function openEntityModal(type, id = '') {
-  if (!canCreateEdit()) {
-    showToast('Không có quyền', 'Vai trò Người xem chỉ được xem dữ liệu.', 'error');
+  if (!canCreateEdit(type, id)) {
+    showToast('Không có quyền', 'Vai trò hiện tại không được thực hiện thao tác này.', 'error');
     return;
   }
   state.modal = { type, id };
   const editing = Boolean(id);
-  const titleMap = { apartment: 'căn hộ', tenant: 'khách thuê', lease: 'hợp đồng', payment: 'thanh toán' };
+  const titleMap = { apartment: 'căn hộ', tenant: 'khách thuê', lease: getSession()?.role === 'staff' ? 'đặt chỗ' : 'hợp đồng', payment: getSession()?.role === 'staff' ? 'khoá cọc' : 'thanh toán' };
   $('#modalEyebrow').textContent = editing ? 'CHỈNH SỬA THÔNG TIN' : 'TẠO BẢN GHI MỚI';
   $('#modalTitle').textContent = `${editing ? 'Cập nhật' : 'Thêm'} ${titleMap[type]}`;
   $('#modalSubmit').textContent = editing ? 'Lưu thay đổi' : 'Tạo mới';
@@ -626,13 +655,13 @@ function getFormValues(form) {
 
 function submitEntityForm(event) {
   event.preventDefault();
-  if (!canCreateEdit()) {
+  const { type, id } = state.modal;
+  if (!canCreateEdit(type, id)) {
     closeFormModal();
-    showToast('Không có quyền', 'Vai trò Người xem chỉ được xem dữ liệu.', 'error');
+    showToast('Không có quyền', 'Vai trò hiện tại không được thực hiện thao tác này.', 'error');
     return;
   }
   const values = getFormValues(event.currentTarget);
-  const { type, id } = state.modal;
   try {
     if (type === 'apartment') saveApartment(values, id);
     if (type === 'tenant') saveTenant(values, id);

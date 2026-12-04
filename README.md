@@ -13,6 +13,6 @@ Tai khoan demo:
 
 Phan quyen:
 
-- Quan tri vien: xem, them, sua, xoa va khoi phuc du lieu mau.
-- Nhan vien: xem, them va sua du lieu.
-- Nguoi xem: chi xem du lieu.
+- Quan tri vien: toan quyen xem, them, sua, xoa va khoi phuc du lieu mau.
+- Nhan vien: xem can ho va trang thai; tao dat cho/hop dong; ghi nhan va khoa coc thanh toan. Khong quan ly danh sach khach thue va khong sua/xoa du lieu.
+- Nguoi xem: chi xem can ho, hop dong va trang thai lien quan den khach thue dang dang nhap. Tai khoan demo `viewer` duoc lien ket voi khach thue Le Thao Vy.
