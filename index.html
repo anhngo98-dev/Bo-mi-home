@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Ứng dụng quản lý căn hộ bằng HTML, CSS và JavaScript thuần">
+  <title>HomeHub | Quản lý căn hộ</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#dashboard" aria-label="HomeHub - Trang tổng quan">
+        <span class="brand-mark">H</span>
+        <span class="brand-copy"><strong>HomeHub</strong><small>Property Management</small></span>
+      </a>
+
+      <nav class="main-nav" aria-label="Điều hướng chính">
+        <p class="nav-label">QUẢN LÝ</p>
+        <button class="nav-item active" type="button" data-view="dashboard">
+          <span class="nav-icon">▦</span><span>Tổng quan</span>
+        </button>
+        <button class="nav-item" type="button" data-view="apartments">
+          <span class="nav-icon">▥</span><span>Căn hộ</span><span class="nav-count" id="apartmentNavCount">0</span>
+        </button>
+        <button class="nav-item" type="button" data-view="tenants">
+          <span class="nav-icon">♙</span><span>Khách thuê</span><span class="nav-count" id="tenantNavCount">0</span>
+        </button>
+        <button class="nav-item" type="button" data-view="leases">
+          <span class="nav-icon">▤</span><span>Hợp đồng</span>
+        </button>
+        <button class="nav-item" type="button" data-view="payments">
+          <span class="nav-icon">₫</span><span>Thanh toán</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="help-card">
+          <span class="help-icon">?</span>
+          <strong>Cần trợ giúp?</strong>
+          <small>Dữ liệu được lưu trên trình duyệt của bạn.</small>
+        </div>
+        <button class="user-card" type="button" aria-label="Tài khoản người dùng">
+          <span class="avatar">LN</span>
+          <span><strong>Luca Ngo</strong><small>Quản trị viên</small></span>
+          <span class="more">•••</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="page-area">
+      <header class="topbar">
+        <button class="icon-btn menu-toggle" id="menuToggle" type="button" aria-label="Mở menu">☰</button>
+        <div class="page-heading">
+          <p id="todayLabel">Hôm nay</p>
+          <h1 id="pageTitle">Tổng quan</h1>
+        </div>
+        <div class="topbar-actions">
+          <label class="global-search">
+            <span>⌕</span>
+            <input id="globalSearch" type="search" placeholder="Tìm kiếm..." autocomplete="off">
+            <kbd>⌘ K</kbd>
+          </label>
+          <button class="icon-btn" id="resetDataBtn" type="button" title="Khôi phục dữ liệu mẫu" aria-label="Khôi phục dữ liệu mẫu">↻</button>
+          <button class="notification-btn" type="button" aria-label="Thông báo">
+            ♢<span class="notification-dot"></span>
+          </button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- DASHBOARD -->
+        <section class="view active" id="dashboardView" data-view-panel="dashboard">
+          <div class="welcome-row">
+            <div>
+              <h2>Chào mừng trở lại, Luca!</h2>
+              <p>Đây là tình hình danh mục căn hộ của bạn hôm nay.</p>
+            </div>
+            <button class="btn btn-primary" type="button" data-action="add-apartment"><span>＋</span> Thêm căn hộ</button>
+          </div>
+
+          <div class="stats-grid">
+            <article class="stat-card accent-blue">
+              <div class="stat-top"><span class="stat-icon">▥</span><span class="trend positive">Danh mục</span></div>
+              <p>Tổng căn hộ</p><h3 id="statTotalApartments">0</h3>
+              <small id="statTotalHint">0 căn hộ đang quản lý</small>
+            </article>
+            <article class="stat-card accent-green">
+              <div class="stat-top"><span class="stat-icon">✓</span><span class="trend positive" id="occupancyRate">0%</span></div>
+              <p>Đang có khách</p><h3 id="statOccupied">0</h3>
+              <small id="statOccupiedHint">0 căn hộ đã thuê</small>
+            </article>
+            <article class="stat-card accent-orange">
+              <div class="stat-top"><span class="stat-icon">⌂</span><span class="trend neutral">Sẵn sàng</span></div>
+              <p>Còn trống</p><h3 id="statVacant">0</h3>
+              <small id="statVacantHint">0 căn hộ có thể cho thuê</small>
+            </article>
+            <article class="stat-card accent-purple">
+              <div class="stat-top"><span class="stat-icon">₫</span><span class="trend positive">Hàng tháng</span></div>
+              <p>Doanh thu dự kiến</p><h3 id="statRevenue">0 ₫</h3>
+              <small id="statRevenueHint">Theo hợp đồng đang hoạt động</small>
+            </article>
+          </div>
+
+          <div class="dashboard-grid">
+            <article class="panel revenue-panel">
+              <div class="panel-head">
+                <div><h3>Tình hình thu tiền</h3><p>Tổng hợp thanh toán theo trạng thái</p></div>
+                <button class="link-btn" type="button" data-go-view="payments">Xem chi tiết →</button>
+              </div>
+              <div class="payment-overview">
+                <div class="donut-wrap">
+                  <div class="donut" id="paymentDonut"><div><strong id="collectionRate">0%</strong><span>đã thu</span></div></div>
+                </div>
+                <div class="legend-list">
+                  <div><span class="legend-dot paid"></span><span>Đã thanh toán</span><strong id="paidAmount">0 ₫</strong></div>
+                  <div><span class="legend-dot unpaid"></span><span>Chưa thanh toán</span><strong id="unpaidAmount">0 ₫</strong></div>
+                  <div><span class="legend-dot overdue"></span><span>Quá hạn</span><strong id="overdueAmount">0 ₫</strong></div>
+                </div>
+              </div>
+            </article>
+
+            <article class="panel occupancy-panel">
+              <div class="panel-head"><div><h3>Tỷ lệ lấp đầy</h3><p>Phân bổ trạng thái căn hộ</p></div></div>
+              <div class="occupancy-visual">
+                <div class="occupancy-number"><strong id="occupancyBig">0%</strong><span>Tỷ lệ hiện tại</span></div>
+                <div class="progress-track"><span id="occupancyBar"></span></div>
+                <div class="occupancy-meta"><span><i class="green"></i><b id="occupiedLabel">0</b> Có khách</span><span><i class="orange"></i><b id="vacantLabel">0</b> Còn trống</span></div>
+              </div>
+            </article>
+          </div>
+
+          <div class="dashboard-grid lower-grid">
+            <article class="panel">
+              <div class="panel-head"><div><h3>Thanh toán gần đây</h3><p>Các giao dịch mới nhất</p></div><button class="link-btn" type="button" data-go-view="payments">Tất cả giao dịch</button></div>
+              <div class="table-wrap compact-table">
+                <table>
+                  <thead><tr><th>Khách thuê</th><th>Căn hộ</th><th>Tháng</th><th>Số tiền</th><th>Trạng thái</th></tr></thead>
+                  <tbody id="recentPaymentsBody"></tbody>
+                </table>
+              </div>
+            </article>
+
+            <article class="panel">
+              <div class="panel-head"><div><h3>Hợp đồng sắp hết hạn</h3><p>Trong vòng 60 ngày tới</p></div><button class="link-btn" type="button" data-go-view="leases">Xem hợp đồng</button></div>
+              <div class="expiring-list" id="expiringLeaseList"></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- APARTMENTS -->
+        <section class="view" id="apartmentsView" data-view-panel="apartments">
+          <div class="section-toolbar">
+            <div><h2>Danh sách căn hộ</h2><p>Quản lý thông tin, trạng thái và giá thuê của các căn hộ.</p></div>
+            <button class="btn btn-primary" type="button" data-action="add-apartment">＋ Thêm căn hộ</button>
+          </div>
+          <div class="panel list-panel">
+            <div class="table-tools">
+              <label class="table-search"><span>⌕</span><input class="view-search" data-target="apartments" type="search" placeholder="Tìm theo mã căn hộ, tòa nhà..."></label>
+              <select class="filter-select" id="apartmentStatusFilter" aria-label="Lọc trạng thái căn hộ"><option value="all">Tất cả trạng thái</option><option value="occupied">Đang thuê</option><option value="vacant">Còn trống</option><option value="maintenance">Bảo trì</option></select>
+              <span class="record-count" id="apartmentCountLabel">0 căn hộ</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Mã căn hộ</th><th>Tòa nhà</th><th>Loại</th><th>Diện tích</th><th>Giá thuê/tháng</th><th>Khách thuê</th><th>Trạng thái</th><th></th></tr></thead>
+                <tbody id="apartmentsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- TENANTS -->
+        <section class="view" id="tenantsView" data-view-panel="tenants">
+          <div class="section-toolbar">
+            <div><h2>Danh sách khách thuê</h2><p>Lưu trữ thông tin liên hệ và căn hộ hiện tại của khách thuê.</p></div>
+            <button class="btn btn-primary" type="button" data-action="add-tenant">＋ Thêm khách thuê</button>
+          </div>
+          <div class="panel list-panel">
+            <div class="table-tools">
+              <label class="table-search"><span>⌕</span><input class="view-search" data-target="tenants" type="search" placeholder="Tìm theo tên, email, số điện thoại..."></label>
+              <span class="record-count" id="tenantCountLabel">0 khách thuê</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Khách thuê</th><th>Liên hệ</th><th>Căn hộ</th><th>Ngày chuyển vào</th><th>Hợp đồng</th><th></th></tr></thead>
+                <tbody id="tenantsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- LEASES -->
+        <section class="view" id="leasesView" data-view-panel="leases">
+          <div class="section-toolbar">
+            <div><h2>Quản lý hợp đồng</h2><p>Theo dõi thời hạn và giá trị các hợp đồng thuê.</p></div>
+            <button class="btn btn-primary" type="button" data-action="add-lease">＋ Tạo hợp đồng</button>
+          </div>
+          <div class="panel list-panel">
+            <div class="table-tools">
+              <label class="table-search"><span>⌕</span><input class="view-search" data-target="leases" type="search" placeholder="Tìm khách thuê hoặc căn hộ..."></label>
+              <select class="filter-select" id="leaseStatusFilter" aria-label="Lọc trạng thái hợp đồng"><option value="all">Tất cả trạng thái</option><option value="active">Đang hiệu lực</option><option value="expiring">Sắp hết hạn</option><option value="expired">Đã hết hạn</option></select>
+              <span class="record-count" id="leaseCountLabel">0 hợp đồng</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Mã HĐ</th><th>Khách thuê</th><th>Căn hộ</th><th>Thời hạn</th><th>Giá thuê/tháng</th><th>Trạng thái</th><th></th></tr></thead>
+                <tbody id="leasesTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- PAYMENTS -->
+        <section class="view" id="paymentsView" data-view-panel="payments">
+          <div class="section-toolbar">
+            <div><h2>Quản lý thanh toán</h2><p>Ghi nhận và theo dõi tiền thuê theo từng kỳ.</p></div>
+            <button class="btn btn-primary" type="button" data-action="add-payment">＋ Ghi nhận thanh toán</button>
+          </div>
+          <div class="mini-stats">
+            <div><span>Tổng cần thu</span><strong id="paymentTotalDue">0 ₫</strong></div>
+            <div><span>Đã thanh toán</span><strong class="green-text" id="paymentTotalPaid">0 ₫</strong></div>
+            <div><span>Còn phải thu</span><strong class="red-text" id="paymentTotalOutstanding">0 ₫</strong></div>
+          </div>
+          <div class="panel list-panel">
+            <div class="table-tools">
+              <label class="table-search"><span>⌕</span><input class="view-search" data-target="payments" type="search" placeholder="Tìm khách thuê, căn hộ, kỳ thanh toán..."></label>
+              <select class="filter-select" id="paymentStatusFilter" aria-label="Lọc trạng thái thanh toán"><option value="all">Tất cả trạng thái</option><option value="paid">Đã thanh toán</option><option value="unpaid">Chưa thanh toán</option><option value="overdue">Quá hạn</option></select>
+              <span class="record-count" id="paymentCountLabel">0 giao dịch</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Mã GD</th><th>Khách thuê</th><th>Căn hộ</th><th>Kỳ thanh toán</th><th>Hạn thanh toán</th><th>Số tiền</th><th>Trạng thái</th><th></th></tr></thead>
+                <tbody id="paymentsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <div class="modal-backdrop" id="formModal" aria-hidden="true">
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <header class="modal-header"><div><p id="modalEyebrow">THÔNG TIN</p><h2 id="modalTitle">Thêm mới</h2></div><button class="modal-close" type="button" data-close-modal aria-label="Đóng">×</button></header>
+      <form id="entityForm">
+        <div class="modal-body" id="modalFields"></div>
+        <footer class="modal-footer"><button class="btn btn-secondary" type="button" data-close-modal>Hủy</button><button class="btn btn-primary" id="modalSubmit" type="submit">Lưu thông tin</button></footer>
+      </form>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="confirmModal" aria-hidden="true">
+    <section class="modal confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <div class="confirm-icon">!</div>
+      <h2 id="confirmTitle">Xác nhận xóa</h2>
+      <p id="confirmMessage">Bạn có chắc muốn xóa dữ liệu này?</p>
+      <div class="confirm-actions"><button class="btn btn-secondary" id="confirmCancel" type="button">Hủy</button><button class="btn btn-danger" id="confirmAccept" type="button">Xóa</button></div>
+    </section>
+  </div>
+
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+  <script src="js/app.js"></script>
+</body>
+</html>
