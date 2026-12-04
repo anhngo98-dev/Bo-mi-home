@@ -7,7 +7,42 @@
   <title>HomeHub | Quản lý căn hộ</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
+<body class="logged-out">
+  <div class="login-screen" id="loginScreen" aria-hidden="false">
+    <section class="login-card" aria-labelledby="loginTitle">
+      <div class="login-brand">
+        <span class="brand-mark">H</span>
+        <div><strong>HomeHub</strong><small>Property Management</small></div>
+      </div>
+      <div class="login-heading">
+        <p>CHÀO MỪNG TRỞ LẠI</p>
+        <h1 id="loginTitle">Đăng nhập hệ thống</h1>
+        <span>Quản lý danh mục căn hộ của bạn</span>
+      </div>
+      <form id="loginForm" class="login-form">
+        <div class="form-group">
+          <label for="loginUsername">Tên đăng nhập</label>
+          <input id="loginUsername" name="username" type="text" autocomplete="username" placeholder="Nhập tên đăng nhập" required>
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Mật khẩu</label>
+          <div class="password-field">
+            <input id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu" required>
+            <button type="button" id="togglePassword" aria-label="Hiện mật khẩu">👁</button>
+          </div>
+        </div>
+        <p class="login-error" id="loginError" role="alert"></p>
+        <button class="btn btn-primary login-submit" type="submit">Đăng nhập</button>
+      </form>
+      <div class="demo-accounts">
+        <p>Tài khoản demo</p>
+        <button type="button" data-demo-user="admin"><span>Quản trị viên</span><small>admin / admin123</small></button>
+        <button type="button" data-demo-user="staff"><span>Nhân viên</span><small>staff / staff123</small></button>
+        <button type="button" data-demo-user="viewer"><span>Người xem</span><small>viewer / viewer123</small></button>
+      </div>
+    </section>
+  </div>
+
   <div class="app-shell">
     <aside class="sidebar" id="sidebar">
       <a class="brand" href="#dashboard" aria-label="HomeHub - Trang tổng quan">
@@ -40,11 +75,17 @@
           <strong>Cần trợ giúp?</strong>
           <small>Dữ liệu được lưu trên trình duyệt của bạn.</small>
         </div>
-        <button class="user-card" type="button" aria-label="Tài khoản người dùng">
-          <span class="avatar">LN</span>
-          <span><strong>Luca Ngo</strong><small>Quản trị viên</small></span>
-          <span class="more">•••</span>
-        </button>
+        <div class="account-wrap">
+          <button class="user-card" id="userCard" type="button" aria-label="Tài khoản người dùng" aria-expanded="false">
+            <span class="avatar" id="currentUserAvatar">LN</span>
+            <span><strong id="currentUserName">Luca Ngo</strong><small id="currentUserRole">Quản trị viên</small></span>
+            <span class="more">•••</span>
+          </button>
+          <div class="account-menu" id="accountMenu" aria-hidden="true">
+            <div><strong id="accountMenuName">Luca Ngo</strong><small id="accountMenuRole">Quản trị viên</small></div>
+            <button type="button" id="logoutBtn"><span>↪</span> Đăng xuất</button>
+          </div>
+        </div>
       </div>
     </aside>
 
@@ -73,7 +114,7 @@
         <section class="view active" id="dashboardView" data-view-panel="dashboard">
           <div class="welcome-row">
             <div>
-              <h2>Chào mừng trở lại, Luca!</h2>
+              <h2 id="welcomeName">Chào mừng trở lại!</h2>
               <p>Đây là tình hình danh mục căn hộ của bạn hôm nay.</p>
             </div>
             <button class="btn btn-primary" type="button" data-action="add-apartment"><span>＋</span> Thêm căn hộ</button>

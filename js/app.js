@@ -6,7 +6,20 @@
    ========================================================= */
 
 const STORAGE_KEY = 'homehub_apartment_management_v1';
+const AUTH_STORAGE_KEY = 'homehub_auth_session_v1';
 const MS_PER_DAY = 86_400_000;
+
+const AUTH_USERS = [
+  { username: 'admin', password: 'admin123', role: 'admin', name: 'Luca Ngo' },
+  { username: 'staff', password: 'staff123', role: 'staff', name: 'Minh Trần' },
+  { username: 'viewer', password: 'viewer123', role: 'viewer', name: 'Thảo Lê' }
+];
+
+const roleLabels = {
+  admin: 'Quản trị viên',
+  staff: 'Nhân viên',
+  viewer: 'Người xem'
+};
 
 const $ = (selector, scope = document) => scope.querySelector(selector);
 const $$ = (selector, scope = document) => [...scope.querySelectorAll(selector)];
@@ -215,6 +228,7 @@ const manager = new ApartmentManager();
 
 const state = {
   currentView: 'dashboard',
+  appEventsBound: false,
   searches: { apartments: '', tenants: '', leases: '', payments: '' },
   apartmentFilter: 'all',
   leaseFilter: 'all',
@@ -226,6 +240,56 @@ const state = {
 const labels = {
   dashboard: 'Tổng quan', apartments: 'Căn hộ', tenants: 'Khách thuê', leases: 'Hợp đồng', payments: 'Thanh toán'
 };
+
+function getSession() {
+  try {
+    const session = JSON.parse(localStorage.getItem(AUTH_STORAGE_KEY) || 'null');
+    return AUTH_USERS.find(user => user.username === session?.username) || null;
+  } catch {
+    return null;
+  }
+}
+
+function canCreateEdit() {
+  return ['admin', 'staff'].includes(getSession()?.role);
+}
+
+function canDelete() {
+  return getSession()?.role === 'admin';
+}
+
+function canReset() {
+  return getSession()?.role === 'admin';
+}
+
+function actionButtons(type, id) {
+  const edit = canCreateEdit()
+    ? `<button class="action-btn" type="button" data-edit="${type}" data-id="${id}" title="Chỉnh sửa">✎</button>`
+    : '';
+  const remove = canDelete()
+    ? `<button class="action-btn delete" type="button" data-delete="${type}" data-id="${id}" title="Xóa">⌫</button>`
+    : '';
+  return `<div class="actions">${edit}${remove}</div>`;
+}
+
+function applyPermissions() {
+  const session = getSession();
+  if (!session) return;
+  const roleLabel = roleLabels[session.role];
+  const avatar = initials(session.name);
+
+  $('#currentUserAvatar').textContent = avatar;
+  $('#currentUserName').textContent = session.name;
+  $('#currentUserRole').textContent = roleLabel;
+  $('#accountMenuName').textContent = session.name;
+  $('#accountMenuRole').textContent = roleLabel;
+  $('#welcomeName').textContent = `Chào mừng trở lại, ${session.name.split(/\s+/)[0]}!`;
+
+  $$('[data-action]').forEach(button => {
+    button.hidden = !canCreateEdit();
+  });
+  $('#resetDataBtn').hidden = !canReset();
+}
 
 const statusLabels = {
   occupied: 'Đang thuê', vacant: 'Còn trống', maintenance: 'Bảo trì',
@@ -339,7 +403,7 @@ function renderApartments() {
       <td><strong>${formatCurrency(apartment.rent)}</strong></td>
       <td>${tenant ? escapeHTML(tenant.name) : '<span style="color:#9aa3b1">Chưa có</span>'}</td>
       <td>${statusBadge(status)}</td>
-      <td><div class="actions"><button class="action-btn" type="button" data-edit="apartment" data-id="${apartment.id}" title="Chỉnh sửa">✎</button><button class="action-btn delete" type="button" data-delete="apartment" data-id="${apartment.id}" title="Xóa">⌫</button></div></td>
+      <td>${actionButtons('apartment', apartment.id)}</td>
     </tr>`;
   }).join('') : emptyRow(8, 'Không tìm thấy căn hộ phù hợp.');
 }
@@ -361,7 +425,7 @@ function renderTenants() {
       <td><div class="entity-cell"><div><strong>${escapeHTML(tenant.phone)}</strong><small>${escapeHTML(tenant.email)}</small></div></div></td>
       <td>${apartment ? `<strong>${escapeHTML(apartment.unitNumber)}</strong><br><small>${escapeHTML(apartment.building)}</small>` : '<span style="color:#9aa3b1">Chưa thuê</span>'}</td>
       <td>${formatDate(tenant.moveIn)}</td><td>${lease ? statusBadge(manager.leaseStatus(lease)) : '<span style="color:#9aa3b1">Không có</span>'}</td>
-      <td><div class="actions"><button class="action-btn" type="button" data-edit="tenant" data-id="${tenant.id}" title="Chỉnh sửa">✎</button><button class="action-btn delete" type="button" data-delete="tenant" data-id="${tenant.id}" title="Xóa">⌫</button></div></td>
+      <td>${actionButtons('tenant', tenant.id)}</td>
     </tr>`;
   }).join('') : emptyRow(6, 'Không tìm thấy khách thuê phù hợp.');
 }
@@ -387,7 +451,7 @@ function renderLeases() {
       <td><div class="entity-cell"><span class="entity-avatar">${escapeHTML(initials(tenant?.name || '?'))}</span><div><strong>${escapeHTML(tenant?.name || 'Không xác định')}</strong><small>${escapeHTML(tenant?.phone || '')}</small></div></div></td>
       <td><strong>${escapeHTML(apartment?.unitNumber || '—')}</strong><br><small>${escapeHTML(apartment?.building || '')}</small></td>
       <td>${formatDate(lease.startDate)} → ${formatDate(lease.endDate)}</td><td><strong>${formatCurrency(lease.rent)}</strong></td><td>${statusBadge(status)}</td>
-      <td><div class="actions"><button class="action-btn" type="button" data-edit="lease" data-id="${lease.id}" title="Chỉnh sửa">✎</button><button class="action-btn delete" type="button" data-delete="lease" data-id="${lease.id}" title="Xóa">⌫</button></div></td>
+      <td>${actionButtons('lease', lease.id)}</td>
     </tr>`;
   }).join('') : emptyRow(7, 'Không tìm thấy hợp đồng phù hợp.');
 }
@@ -420,7 +484,7 @@ function renderPayments() {
       <td><div class="entity-cell"><span class="entity-avatar">${escapeHTML(initials(tenant?.name || '?'))}</span><div><strong>${escapeHTML(tenant?.name || 'Không xác định')}</strong><small>${escapeHTML(tenant?.phone || '')}</small></div></div></td>
       <td><strong>${escapeHTML(apartment?.unitNumber || '—')}</strong></td><td>${formatPeriod(payment.period)}</td><td>${formatDate(payment.dueDate)}</td>
       <td><strong>${formatCurrency(payment.amount)}</strong>${payment.paidDate ? `<br><small>Thu ngày ${formatDate(payment.paidDate)}</small>` : ''}</td><td>${statusBadge(status)}</td>
-      <td><div class="actions"><button class="action-btn" type="button" data-edit="payment" data-id="${payment.id}" title="Chỉnh sửa">✎</button><button class="action-btn delete" type="button" data-delete="payment" data-id="${payment.id}" title="Xóa">⌫</button></div></td>
+      <td>${actionButtons('payment', payment.id)}</td>
     </tr>`;
   }).join('') : emptyRow(8, 'Không tìm thấy giao dịch phù hợp.');
 }
@@ -452,6 +516,10 @@ function selectGroup(name, label, value, options, settings = {}) {
 }
 
 function openEntityModal(type, id = '') {
+  if (!canCreateEdit()) {
+    showToast('Không có quyền', 'Vai trò Người xem chỉ được xem dữ liệu.', 'error');
+    return;
+  }
   state.modal = { type, id };
   const editing = Boolean(id);
   const titleMap = { apartment: 'căn hộ', tenant: 'khách thuê', lease: 'hợp đồng', payment: 'thanh toán' };
@@ -558,6 +626,11 @@ function getFormValues(form) {
 
 function submitEntityForm(event) {
   event.preventDefault();
+  if (!canCreateEdit()) {
+    closeFormModal();
+    showToast('Không có quyền', 'Vai trò Người xem chỉ được xem dữ liệu.', 'error');
+    return;
+  }
   const values = getFormValues(event.currentTarget);
   const { type, id } = state.modal;
   try {
@@ -627,6 +700,10 @@ function savePayment(values, id) {
 }
 
 function requestDelete(type, id) {
+  if (!canDelete()) {
+    showToast('Không có quyền', 'Chỉ Quản trị viên được xóa dữ liệu.', 'error');
+    return;
+  }
   const configs = {
     apartment: { name: manager.apartment(id)?.unitNumber, message: 'Căn hộ sẽ bị xóa vĩnh viễn khỏi danh sách.' },
     tenant: { name: manager.tenant(id)?.name, message: 'Thông tin khách thuê sẽ bị xóa vĩnh viễn.' },
@@ -684,7 +761,93 @@ function closeSidebar() {
   $('#sidebarOverlay').classList.remove('open');
 }
 
+function showLogin() {
+  $('#loginScreen').classList.remove('hidden');
+  $('#loginScreen').setAttribute('aria-hidden', 'false');
+  document.body.classList.add('logged-out');
+  $('#loginUsername').value = '';
+  $('#loginPassword').value = '';
+  $('#loginError').textContent = '';
+  setTimeout(() => $('#loginUsername').focus(), 50);
+}
+
+function showApplication() {
+  $('#loginScreen').classList.add('hidden');
+  $('#loginScreen').setAttribute('aria-hidden', 'true');
+  document.body.classList.remove('logged-out');
+  applyPermissions();
+  renderAll();
+  switchView(location.hash.slice(1) || 'dashboard', false);
+}
+
+function login(username, password) {
+  const user = AUTH_USERS.find(item => item.username === username.trim() && item.password === password);
+  if (!user) {
+    $('#loginError').textContent = 'Tên đăng nhập hoặc mật khẩu không đúng.';
+    $('#loginPassword').select();
+    return false;
+  }
+  localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({ username: user.username }));
+  $('#loginError').textContent = '';
+  if (!state.appEventsBound) {
+    bindEvents();
+  }
+  showApplication();
+  showToast(`Xin chào, ${user.name}`, `Bạn đang đăng nhập với vai trò ${roleLabels[user.role]}.`);
+  return true;
+}
+
+function bindAuthEvents() {
+  $('#loginForm').addEventListener('submit', event => {
+    event.preventDefault();
+    const values = getFormValues(event.currentTarget);
+    login(values.username, values.password);
+  });
+
+  $$('#loginScreen [data-demo-user]').forEach(button => {
+    button.addEventListener('click', () => {
+      const user = AUTH_USERS.find(item => item.username === button.dataset.demoUser);
+      if (!user) return;
+      $('#loginUsername').value = user.username;
+      $('#loginPassword').value = user.password;
+      $('#loginError').textContent = '';
+      login(user.username, user.password);
+    });
+  });
+
+  $('#togglePassword').addEventListener('click', () => {
+    const input = $('#loginPassword');
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    $('#togglePassword').textContent = show ? '🙈' : '👁';
+  });
+
+  $('#userCard').addEventListener('click', () => {
+    const menu = $('#accountMenu');
+    const open = menu.classList.toggle('open');
+    menu.setAttribute('aria-hidden', String(!open));
+    $('#userCard').setAttribute('aria-expanded', String(open));
+  });
+
+  $('#logoutBtn').addEventListener('click', () => {
+    localStorage.removeItem(AUTH_STORAGE_KEY);
+    $('#accountMenu').classList.remove('open');
+    $('#accountMenu').setAttribute('aria-hidden', 'true');
+    $('#userCard').setAttribute('aria-expanded', 'false');
+    showLogin();
+  });
+
+  document.addEventListener('click', event => {
+    if (!event.target.closest('.account-wrap')) {
+      $('#accountMenu').classList.remove('open');
+      $('#accountMenu').setAttribute('aria-hidden', 'true');
+      $('#userCard').setAttribute('aria-expanded', 'false');
+    }
+  });
+}
+
 function bindEvents() {
+  state.appEventsBound = true;
   $$('.nav-item').forEach(item => item.addEventListener('click', () => switchView(item.dataset.view)));
   $$('[data-go-view]').forEach(item => item.addEventListener('click', () => switchView(item.dataset.goView)));
   $$('[data-action]').forEach(item => item.addEventListener('click', () => {
@@ -740,6 +903,10 @@ function bindEvents() {
   $('#confirmModal').addEventListener('mousedown', event => { if (event.target === event.currentTarget) closeConfirm(); });
 
   $('#resetDataBtn').addEventListener('click', () => {
+    if (!canReset()) {
+      showToast('Không có quyền', 'Chỉ Quản trị viên được khôi phục dữ liệu.', 'error');
+      return;
+    }
     $('#confirmTitle').textContent = 'Khôi phục dữ liệu mẫu?';
     $('#confirmMessage').textContent = 'Toàn bộ thay đổi hiện tại sẽ bị thay thế bằng dữ liệu ban đầu.';
     state.confirmAction = () => {
@@ -764,9 +931,13 @@ function renderCurrentList(view) {
 function initialize() {
   const now = new Date();
   $('#todayLabel').textContent = new Intl.DateTimeFormat('vi-VN', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' }).format(now);
-  bindEvents();
-  renderAll();
-  switchView(location.hash.slice(1) || 'dashboard', false);
+  bindAuthEvents();
+  if (getSession()) {
+    bindEvents();
+    showApplication();
+  } else {
+    showLogin();
+  }
 }
 
 document.addEventListener('DOMContentLoaded', initialize);

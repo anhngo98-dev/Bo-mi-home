@@ -35,6 +35,54 @@ body {
   font-size: 14px;
   line-height: 1.5;
 }
+.login-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background:
+    radial-gradient(circle at 15% 20%, rgba(96, 165, 250, .20), transparent 28%),
+    linear-gradient(135deg, #eef5ff 0%, #f8fafc 58%, #edf7f3 100%);
+}
+.login-screen.hidden { display: none; }
+.login-card {
+  width: min(420px, 100%);
+  padding: 34px;
+  border: 1px solid rgba(203, 213, 225, .75);
+  border-radius: 22px;
+  background: rgba(255,255,255,.96);
+  box-shadow: 0 24px 70px rgba(30,64,175,.13);
+}
+.login-brand { display: flex; align-items: center; gap: 11px; margin-bottom: 30px; }
+.login-brand div { display: flex; flex-direction: column; }
+.login-brand strong { font-size: 17px; }
+.login-brand small { color: var(--muted); font-size: 9px; }
+.login-heading p { margin: 0 0 5px; color: var(--primary); font-size: 9px; font-weight: 700; letter-spacing: 1.2px; }
+.login-heading h1 { margin: 0 0 4px; font-size: 24px; }
+.login-heading span { color: var(--muted); font-size: 12px; }
+.login-form { display: flex; flex-direction: column; gap: 14px; margin-top: 24px; }
+.password-field { position: relative; }
+.password-field input { padding-right: 42px; }
+.password-field button { position: absolute; top: 50%; right: 8px; width: 30px; height: 30px; transform: translateY(-50%); border: 0; border-radius: 7px; background: transparent; }
+.login-error { min-height: 18px; margin: -4px 0 0; color: var(--red); font-size: 10px; }
+.login-submit { width: 100%; min-height: 46px; }
+.demo-accounts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); }
+.demo-accounts p { grid-column: 1 / -1; margin: 0 0 2px; color: var(--muted); font-size: 9px; font-weight: 600; }
+.demo-accounts button { display: flex; flex-direction: column; gap: 2px; padding: 9px 7px; border: 1px solid var(--line); border-radius: 9px; background: #f8fafc; text-align: left; }
+.demo-accounts button:hover { border-color: #93c5fd; background: var(--primary-soft); }
+.demo-accounts span { font-size: 9px; font-weight: 700; }
+.demo-accounts small { color: var(--muted); font-size: 7px; }
+body.logged-out .app-shell { visibility: hidden; }
+.account-wrap { position: relative; }
+.account-menu { position: absolute; right: 0; bottom: calc(100% + 8px); width: 210px; display: none; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: #fff; box-shadow: 0 14px 35px rgba(15,23,42,.18); color: var(--text); }
+.account-menu.open { display: block; }
+.account-menu div { display: flex; flex-direction: column; padding: 7px 8px 10px; border-bottom: 1px solid var(--line); }
+.account-menu div strong { font-size: 11px; }
+.account-menu div small { color: var(--muted); font-size: 9px; }
+.account-menu button { width: 100%; margin-top: 6px; padding: 9px 8px; border: 0; border-radius: 8px; color: var(--red); background: transparent; text-align: left; font-size: 10px; }
+.account-menu button:hover { background: var(--red-soft); }
 button, input, select, textarea { font: inherit; }
 button { cursor: pointer; }
 a { color: inherit; text-decoration: none; }
