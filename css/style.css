@@ -96,6 +96,8 @@ a { color: inherit; text-decoration: none; }
   z-index: 30;
   display: flex;
   flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 24px 16px 16px;
   color: #fff;
   background: linear-gradient(180deg, #172033 0%, #101827 100%);
@@ -361,6 +363,15 @@ body[data-role="customer"] .view[data-view-panel="leases"] td:last-child:not(.em
   .page-heading { margin-right: auto; margin-left: 10px; }
   .global-search { width: 210px; }
   .content { padding: 22px 18px 35px; }
+}
+@media (max-height: 850px) {
+  .sidebar { padding-top: 16px; padding-bottom: 10px; }
+  .brand { padding-bottom: 12px; }
+  .nav-label { margin-top: 6px; margin-bottom: 6px; }
+  .main-nav { gap: 3px; }
+  .nav-item { min-height: 40px; }
+  .help-card { display: none; }
+  .user-card { padding-top: 8px; }
 }
 @media (max-width: 620px) {
   .page-heading p { display: none; }
