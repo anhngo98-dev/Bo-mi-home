@@ -265,6 +265,17 @@ function canReset() {
   return getSession()?.role === 'admin';
 }
 
+function allowedViews(role = getSession()?.role) {
+  if (role === 'admin') return ['dashboard', 'apartments', 'tenants', 'leases', 'payments'];
+  if (role === 'staff') return ['apartments', 'leases', 'payments'];
+  if (role === 'viewer') return ['apartments', 'leases'];
+  return [];
+}
+
+function isStaff() {
+  return getSession()?.role === 'staff';
+}
+
 function isViewer() {
   return getSession()?.role === 'viewer';
 }
@@ -280,7 +291,7 @@ function actionButtons(type, id) {
   const remove = canDelete()
     ? `<button class="action-btn delete" type="button" data-delete="${type}" data-id="${id}" title="Xóa">⌫</button>`
     : '';
-  return `<div class="actions">${edit}${remove}</div>`;
+  return edit || remove ? `<div class="actions">${edit}${remove}</div>` : '';
 }
 
 function applyPermissions() {
@@ -288,6 +299,7 @@ function applyPermissions() {
   if (!session) return;
   const roleLabel = roleLabels[session.role];
   const avatar = initials(session.name);
+  document.body.dataset.role = session.role;
 
   $('#currentUserAvatar').textContent = avatar;
   $('#currentUserName').textContent = session.name;
@@ -303,14 +315,10 @@ function applyPermissions() {
   $('#resetDataBtn').hidden = !canReset();
 
   $$('.nav-item').forEach(button => {
-    const view = button.dataset.view;
-    const allowed =
-      session.role === 'admin'
-        ? true
-        : session.role === 'staff'
-          ? ['apartments', 'leases', 'payments'].includes(view)
-          : ['apartments', 'leases'].includes(view);
-    button.hidden = !allowed;
+    button.hidden = !allowedViews(session.role).includes(button.dataset.view);
+  });
+  $$('.view[data-view-panel]').forEach(panel => {
+    panel.hidden = !allowedViews(session.role).includes(panel.dataset.viewPanel);
   });
 }
 
@@ -410,7 +418,7 @@ function renderApartments() {
     const lease = manager.activeLeaseForApartment(apartment.id);
     const tenant = lease ? manager.tenant(lease.tenantId) : null;
     const status = manager.apartmentStatus(apartment);
-    if (isViewer() && lease?.tenantId !== viewerTenantId()) return false;
+    if (isViewer() && (lease?.tenantId !== viewerTenantId() || !['active', 'expiring'].includes(manager.leaseStatus(lease)))) return false;
     const matchesQuery = normalize(`${apartment.unitNumber} ${apartment.building} ${apartment.type} ${tenant?.name || ''}`).includes(query);
     const matchesStatus = state.apartmentFilter === 'all' || status === state.apartmentFilter;
     return matchesQuery && matchesStatus;
@@ -425,7 +433,7 @@ function renderApartments() {
       <td><div class="entity-cell"><span class="entity-avatar apartment">${escapeHTML(apartment.unitNumber.slice(0, 2))}</span><div><strong>${escapeHTML(apartment.unitNumber)}</strong><small>ID: ${escapeHTML(apartment.id)}</small></div></div></td>
       <td>${escapeHTML(apartment.building)}</td><td>${escapeHTML(apartment.type)}</td><td>${Number(apartment.area)} m²</td>
       <td><strong>${formatCurrency(apartment.rent)}</strong></td>
-      <td>${tenant ? escapeHTML(tenant.name) : '<span style="color:#9aa3b1">Chưa có</span>'}</td>
+      <td>${isStaff() ? '—' : tenant ? escapeHTML(tenant.name) : '<span style="color:#9aa3b1">Chưa có</span>'}</td>
       <td>${statusBadge(status)}</td>
       <td>${actionButtons('apartment', apartment.id)}</td>
     </tr>`;
@@ -461,7 +469,7 @@ function renderLeases() {
     const apartment = manager.apartment(lease.apartmentId);
     const status = manager.leaseStatus(lease);
     const normalizedStatus = status === 'upcoming' ? 'active' : status;
-    if (isViewer() && lease.tenantId !== viewerTenantId()) return false;
+    if (isViewer() && (lease.tenantId !== viewerTenantId() || !['active', 'expiring'].includes(status))) return false;
     return normalize(`${lease.id} ${tenant?.name || ''} ${apartment?.unitNumber || ''} ${apartment?.building || ''}`).includes(query)
       && (state.leaseFilter === 'all' || normalizedStatus === state.leaseFilter);
   }).sort((a, b) => b.startDate.localeCompare(a.startDate));
@@ -518,8 +526,7 @@ function renderPayments() {
 function switchView(view, updateHash = true) {
   if (!labels[view]) view = 'dashboard';
   const role = getSession()?.role;
-  if (role === 'viewer' && !['apartments', 'leases'].includes(view)) view = 'apartments';
-  if (role === 'staff' && ['dashboard', 'tenants'].includes(view)) view = 'apartments';
+  if (role && !allowedViews(role).includes(view)) view = role === 'admin' ? 'dashboard' : 'apartments';
   state.currentView = view;
   $$('.view').forEach(panel => panel.classList.toggle('active', panel.dataset.viewPanel === view));
   $$('.nav-item').forEach(item => item.classList.toggle('active', item.dataset.view === view));
@@ -593,16 +600,17 @@ function buildTenantForm(id) {
 
 function buildLeaseForm(id) {
   const item = id ? manager.lease(id) : { apartmentId: '', tenantId: '', startDate: toISODate(new Date()), endDate: addMonths(12), rent: '', deposit: '', notes: '' };
+  const tenant = item.tenantId ? manager.tenant(item.tenantId) : null;
   const availableApartments = manager.apartments.filter(apartment => {
     const otherLease = manager.activeLeaseForApartment(apartment.id, id);
     return (!otherLease && apartment.baseStatus !== 'maintenance') || apartment.id === item.apartmentId;
   });
-  const availableTenants = manager.tenants.filter(tenant => !manager.activeLeaseForTenant(tenant.id, id) || tenant.id === item.tenantId);
   const apartmentOptions = [{ value: '', label: 'Chọn căn hộ' }, ...availableApartments.map(apartment => ({ value: apartment.id, label: `${apartment.unitNumber} — ${apartment.building}` }))];
-  const tenantOptions = [{ value: '', label: 'Chọn khách thuê' }, ...availableTenants.map(tenant => ({ value: tenant.id, label: `${tenant.name} — ${tenant.phone}` }))];
   $('#modalFields').innerHTML =
     selectGroup('apartmentId', 'Căn hộ', item.apartmentId, apartmentOptions) +
-    selectGroup('tenantId', 'Khách thuê', item.tenantId, tenantOptions) +
+    formGroup('tenantName', 'Tên khách thuê', 'text', tenant?.name || '', { placeholder: 'Người thuê tự nhập họ và tên' }) +
+    formGroup('tenantEmail', 'Email khách thuê', 'email', tenant?.email || '', { required: false, placeholder: 'name@example.com' }) +
+    formGroup('tenantPhone', 'Số điện thoại', 'tel', tenant?.phone || '', { required: false, placeholder: '09xx xxx xxx' }) +
     formGroup('startDate', 'Ngày bắt đầu', 'date', item.startDate) +
     formGroup('endDate', 'Ngày kết thúc', 'date', item.endDate) +
     formGroup('rent', 'Giá thuê/tháng (VNĐ)', 'number', item.rent, { min: 0 }) +
@@ -706,12 +714,36 @@ function saveLease(values, id) {
   if (values.endDate <= values.startDate) throw new Error('Ngày kết thúc phải sau ngày bắt đầu.');
   const apartment = manager.apartment(values.apartmentId);
   if (!apartment) throw new Error('Vui lòng chọn căn hộ.');
+  const tenantName = values.tenantName.trim();
+  if (!tenantName) throw new Error('Vui lòng nhập tên khách thuê.');
   if (apartment.baseStatus === 'maintenance') throw new Error('Căn hộ đang bảo trì và chưa thể cho thuê.');
   if (manager.activeLeaseForApartment(values.apartmentId, id)) throw new Error('Căn hộ đã có hợp đồng hiệu lực.');
-  if (manager.activeLeaseForTenant(values.tenantId, id)) throw new Error('Khách thuê đã có một hợp đồng hiệu lực.');
+
+  const oldLease = id ? manager.lease(id) : null;
+  const oldTenant = oldLease ? manager.tenant(oldLease.tenantId) : null;
+  const email = values.tenantEmail.trim();
+  const tenantWithEmail = email
+    ? manager.tenants.find(item => normalize(item.email) === normalize(email))
+    : null;
+  let tenant = tenantWithEmail && tenantWithEmail.id !== oldTenant?.id
+    ? tenantWithEmail
+    : oldTenant || tenantWithEmail;
+  if (tenant && manager.activeLeaseForTenant(tenant.id, id)) throw new Error('Khách thuê đã có một hợp đồng hiệu lực.');
+
+  tenant = {
+    ...(tenant || {}),
+    id: tenant?.id || uid('ten'),
+    name: tenantName,
+    email: email || tenant?.email || '',
+    phone: values.tenantPhone.trim() || tenant?.phone || '',
+    idNumber: tenant?.idNumber || '',
+    address: tenant?.address || '',
+    moveIn: tenant?.moveIn || values.startDate
+  };
   const generatedId = id || `HD-${String(Date.now()).slice(-6)}`;
+  manager.upsert('tenants', tenant);
   manager.upsert('leases', {
-    id: generatedId, apartmentId: values.apartmentId, tenantId: values.tenantId,
+    id: generatedId, apartmentId: values.apartmentId, tenantId: tenant.id,
     startDate: values.startDate, endDate: values.endDate, rent: Number(values.rent),
     deposit: Number(values.deposit), notes: values.notes.trim()
   });
