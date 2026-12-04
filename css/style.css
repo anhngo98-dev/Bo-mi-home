@@ -57,6 +57,7 @@ body {
   box-shadow: 0 24px 70px rgba(30,64,175,.13);
 }
 .login-brand { display: flex; align-items: center; gap: 11px; margin-bottom: 30px; }
+.login-logo { width: 68px !important; height: 68px !important; flex-basis: 68px; border-radius: 14px !important; }
 .login-brand div { display: flex; flex-direction: column; }
 .login-brand strong { font-size: 17px; }
 .login-brand small { color: var(--muted); font-size: 9px; }
@@ -107,11 +108,14 @@ a { color: inherit; text-decoration: none; }
 .brand-mark {
   display: grid; place-items: center;
   width: 42px; height: 42px;
+  flex: 0 0 42px;
+  object-fit: cover;
   border-radius: 12px;
   background: linear-gradient(135deg, #60a5fa, #2563eb);
   font-size: 21px; font-weight: 800;
   box-shadow: 0 8px 22px rgba(37, 99, 235, .34);
 }
+.sidebar-logo { width: 48px; height: 48px; flex-basis: 48px; border-radius: 11px; box-shadow: none; }
 .brand-copy { display: flex; flex-direction: column; }
 .brand-copy strong { font-size: 17px; letter-spacing: -.3px; }
 .brand-copy small { color: var(--sidebar-muted); font-size: 9px; letter-spacing: .7px; }

@@ -2,6 +2,8 @@
 
 Ung dung quan ly can ho chay tren HTML/CSS/JavaScript va luu du lieu trong LocalStorage.
 
+Logo BOMI Home duoc luu tai `assets/bomi-home-logo.png` va hien thi tren trang dang nhap, thanh ben va favicon.
+
 ## Tai khoan demo
 
 - Quan tri vien: `admin` / `admin123`
