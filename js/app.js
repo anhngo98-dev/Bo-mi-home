@@ -9,12 +9,34 @@ const STORAGE_KEY = 'homehub_apartment_management_v1';
 const AUTH_STORAGE_KEY = 'homehub_auth_session_v1';
 const MS_PER_DAY = 86_400_000;
 
-const AUTH_USERS = [
+const DEFAULT_AUTH_USERS = [
   { username: 'admin', password: 'admin123', role: 'admin', name: 'Luca Ngo' },
   { username: 'staff', password: 'staff123', role: 'staff', name: 'Minh Trần' },
   { username: 'customer', password: 'customer123', role: 'customer', name: 'Thảo Lê', tenantId: 'ten-03' },
   { username: 'viewer', password: 'viewer123', role: 'customer', name: 'Thảo Lê', tenantId: 'ten-03' }
 ];
+const USERS_STORAGE_KEY = 'homehub_users_v1';
+
+function loadAuthUsers() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(USERS_STORAGE_KEY) || 'null');
+    if (Array.isArray(saved) && saved.length && saved.some(user => user.role === 'admin') && saved.every(user =>
+      user && typeof user.username === 'string' && typeof user.password === 'string'
+      && typeof user.name === 'string' && ['admin', 'staff', 'customer'].includes(user.role)
+    )) return saved;
+  } catch (error) {
+    console.warn('Không thể đọc danh sách tài khoản:', error);
+  }
+  const defaults = DEFAULT_AUTH_USERS.map(user => ({ ...user }));
+  localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(defaults));
+  return defaults;
+}
+
+function saveAuthUsers() {
+  localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(AUTH_USERS));
+}
+
+const AUTH_USERS = loadAuthUsers();
 
 const roleLabels = {
   admin: 'Quản trị viên',
@@ -272,7 +294,7 @@ const state = {
 const labels = {
   dashboard: 'Tổng quan', apartments: 'Căn hộ', tenants: 'Khách thuê', leases: 'Hợp đồng',
   payments: 'Thanh toán', requests: 'Yêu cầu hợp đồng', reports: 'Doanh thu & hoa hồng',
-  support: 'Hỗ trợ & khiếu nại'
+  support: 'Hỗ trợ & khiếu nại', users: 'Nhân viên & phân quyền'
 };
 
 function getSession() {
@@ -305,7 +327,7 @@ function canReset() {
 }
 
 function allowedViews(role = getSession()?.role) {
-  if (role === 'admin') return ['dashboard', 'apartments', 'tenants', 'leases', 'payments', 'requests', 'reports', 'support'];
+  if (role === 'admin') return ['dashboard', 'apartments', 'tenants', 'leases', 'payments', 'requests', 'reports', 'support', 'users'];
   if (role === 'staff') return ['apartments', 'tenants', 'requests', 'reports'];
   if (role === 'customer') return ['apartments', 'leases', 'support'];
   return [];
@@ -321,6 +343,11 @@ function isCustomer() {
 
 function customerTenantId() {
   return getSession()?.tenantId || '';
+}
+
+function salesEmployeeLabel(username) {
+  const employee = AUTH_USERS.find(user => user.username === username && user.role === 'staff');
+  return employee?.name || (username ? 'Nhân viên không còn hoạt động' : 'Chưa ghi nhận nhân viên sale');
 }
 
 function actionButtons(type, id) {
@@ -413,6 +440,7 @@ function renderAll() {
   if (views.includes('requests')) renderContractRequests();
   if (views.includes('reports')) renderReports();
   if (views.includes('support')) renderSupportRequests();
+  if (views.includes('users')) renderUsers();
 
   const visibleTenantCount = isStaff()
     ? manager.tenants.filter(tenant => tenant.agentId === getSession().username).length
@@ -568,10 +596,11 @@ function renderLeases() {
       <td><strong>${escapeHTML(lease.id)}</strong></td>
       <td><div class="entity-cell"><span class="entity-avatar">${escapeHTML(initials(tenant?.name || '?'))}</span><div><strong>${escapeHTML(tenant?.name || 'Không xác định')}</strong><small>${escapeHTML(tenant?.phone || '')}</small></div></div></td>
       <td><strong>${escapeHTML(apartment?.unitNumber || '—')}</strong><br><small>${escapeHTML(apartment?.building || '')}</small></td>
-      <td>${formatDate(lease.startDate)} → ${formatDate(lease.endDate)}</td><td><strong>${formatCurrency(lease.rent)}</strong></td><td>${statusBadge(status)}</td>
+      <td>${formatDate(lease.startDate)} → ${formatDate(lease.endDate)}</td><td><strong>${formatCurrency(lease.rent)}</strong></td>
+      <td>${escapeHTML(salesEmployeeLabel(lease.agentId))}</td><td>${statusBadge(status)}</td>
       <td>${actionButtons('lease', lease.id)}</td>
     </tr>`;
-  }).join('') : emptyRow(7, 'Không tìm thấy hợp đồng phù hợp.');
+  }).join('') : emptyRow(8, 'Không tìm thấy hợp đồng phù hợp.');
 }
 
 function renderPayments() {
@@ -602,10 +631,11 @@ function renderPayments() {
       <td><strong>${escapeHTML(payment.id)}</strong></td>
       <td><div class="entity-cell"><span class="entity-avatar">${escapeHTML(initials(tenant?.name || '?'))}</span><div><strong>${escapeHTML(tenant?.name || 'Không xác định')}</strong><small>${escapeHTML(tenant?.phone || '')}</small></div></div></td>
       <td><strong>${escapeHTML(apartment?.unitNumber || '—')}</strong></td><td>${formatPeriod(payment.period)}</td><td>${formatDate(payment.dueDate)}</td>
+      <td>${escapeHTML(salesEmployeeLabel(lease?.agentId || payment.agentId))}</td>
       <td><strong>${formatCurrency(payment.amount)}</strong>${payment.paidDate ? `<br><small>Thu ngày ${formatDate(payment.paidDate)}</small>` : ''}</td><td>${statusBadge(status)}</td>
       <td>${paymentActionButtons(payment)}</td>
     </tr>`;
-  }).join('') : emptyRow(8, 'Không tìm thấy giao dịch phù hợp.');
+  }).join('') : emptyRow(9, 'Không tìm thấy giao dịch phù hợp.');
 }
 
 function paymentActionButtons(payment) {
@@ -698,6 +728,23 @@ function renderSupportRequests() {
   }).join('') : emptyRow(7, 'Chưa có yêu cầu hỗ trợ hoặc khiếu nại.');
 }
 
+function renderUsers() {
+  const users = [...AUTH_USERS].sort((a, b) => {
+    const roleOrder = { admin: 0, staff: 1, customer: 2 };
+    return roleOrder[a.role] - roleOrder[b.role] || a.name.localeCompare(b.name, 'vi');
+  });
+  $('#usersCountLabel').textContent = `${users.length} tài khoản`;
+  $('#usersTableBody').innerHTML = users.length ? users.map(user => {
+    const tenant = user.tenantId ? manager.tenant(user.tenantId) : null;
+    return `<tr>
+      <td><div class="entity-cell"><span class="entity-avatar">${escapeHTML(initials(user.name))}</span><div><strong>${escapeHTML(user.name)}</strong><small>@${escapeHTML(user.username)}</small></div></div></td>
+      <td>${escapeHTML(roleLabels[user.role])}</td>
+      <td>${escapeHTML(tenant?.name || '—')}</td>
+      <td><div class="actions"><button class="action-btn" type="button" data-edit="user" data-id="${escapeHTML(user.username)}" title="Sửa tài khoản và quyền">✎</button>${user.username !== getSession()?.username ? `<button class="action-btn delete" type="button" data-delete-user="${escapeHTML(user.username)}" title="Xóa tài khoản">⌫</button>` : ''}</div></td>
+    </tr>`;
+  }).join('') : emptyRow(4, 'Chưa có tài khoản.');
+}
+
 function switchView(view, updateHash = true) {
   if (!labels[view]) view = 'dashboard';
   const role = getSession()?.role;
@@ -717,13 +764,15 @@ function formGroup(name, label, type = 'text', value = '', options = {}) {
   const min = options.min !== undefined ? `min="${options.min}"` : '';
   const placeholder = options.placeholder ? `placeholder="${escapeHTML(options.placeholder)}"` : '';
   const hint = options.hint ? `<small class="form-hint">${escapeHTML(options.hint)}</small>` : '';
-  return `<div class="form-group${full}"><label for="field-${name}">${escapeHTML(label)} ${required ? '<span class="required">*</span>' : ''}</label><input id="field-${name}" name="${name}" type="${type}" value="${escapeHTML(value)}" ${required} ${min} ${placeholder}>${hint}</div>`;
+  const readonly = options.readonly ? 'readonly' : '';
+  return `<div class="form-group${full}"><label for="field-${name}">${escapeHTML(label)} ${required ? '<span class="required">*</span>' : ''}</label><input id="field-${name}" name="${name}" type="${type}" value="${escapeHTML(value)}" ${required} ${min} ${placeholder} ${readonly}>${hint}</div>`;
 }
 
 function selectGroup(name, label, value, options, settings = {}) {
   const required = settings.required === false ? '' : 'required';
   const full = settings.full ? ' full' : '';
-  return `<div class="form-group${full}"><label for="field-${name}">${escapeHTML(label)} ${required ? '<span class="required">*</span>' : ''}</label><select id="field-${name}" name="${name}" ${required}>${options.map(option => `<option value="${escapeHTML(option.value)}" ${String(option.value) === String(value) ? 'selected' : ''}>${escapeHTML(option.label)}</option>`).join('')}</select></div>`;
+  const disabled = settings.disabled ? 'disabled' : '';
+  return `<div class="form-group${full}"><label for="field-${name}">${escapeHTML(label)} ${required ? '<span class="required">*</span>' : ''}</label><select id="field-${name}" name="${name}" ${required} ${disabled}>${options.map(option => `<option value="${escapeHTML(option.value)}" ${String(option.value) === String(value) ? 'selected' : ''}>${escapeHTML(option.label)}</option>`).join('')}</select></div>`;
 }
 
 function openEntityModal(type, id = '') {
@@ -735,7 +784,7 @@ function openEntityModal(type, id = '') {
   const editing = Boolean(id) && type !== 'contractRequest';
   const titleMap = {
     apartment: 'căn hộ', tenant: 'khách thuê', lease: 'hợp đồng', payment: 'thanh toán',
-    contractRequest: 'yêu cầu tạo hợp đồng', support: 'yêu cầu hỗ trợ', complaint: 'khiếu nại'
+    contractRequest: 'yêu cầu tạo hợp đồng', support: 'yêu cầu hỗ trợ', complaint: 'khiếu nại', user: 'tài khoản'
   };
   $('#modalEyebrow').textContent = editing ? 'CHỈNH SỬA THÔNG TIN' : 'TẠO BẢN GHI MỚI';
   $('#modalTitle').textContent = `${editing ? 'Cập nhật' : 'Thêm'} ${titleMap[type]}`;
@@ -747,6 +796,7 @@ function openEntityModal(type, id = '') {
   if (type === 'payment') buildPaymentForm(id);
   if (type === 'contractRequest') buildContractRequestForm(id);
   if (type === 'support' || type === 'complaint') buildSupportForm(type);
+  if (type === 'user') buildUserForm(id);
 
   const modal = $('#formModal');
   modal.classList.add('open');
@@ -782,14 +832,62 @@ function buildTenantForm(id) {
     formGroup('address', 'Địa chỉ thường trú', 'text', item.address, { full: true, required: false });
 }
 
+function salesField(agentId = '') {
+  return `<div class="form-group full sales-assignment">
+    <label for="field-agentDisplay">Nhân viên sale phụ trách</label>
+    <input id="field-agentDisplay" type="text" value="${escapeHTML(salesEmployeeLabel(agentId))}" readonly>
+    <input id="field-agentId" name="agentId" type="hidden" value="${escapeHTML(agentId)}">
+  </div>`;
+}
+
+function updateSalesField(agentId = '') {
+  const display = $('#field-agentDisplay');
+  const value = $('#field-agentId');
+  if (display) display.value = salesEmployeeLabel(agentId);
+  if (value) value.value = agentId;
+}
+
+function buildUserForm(username = '') {
+  const user = username ? AUTH_USERS.find(item => item.username === username) : null;
+  if (username && !user) throw new Error('Không tìm thấy tài khoản.');
+  const isCurrentUser = user?.username === getSession()?.username;
+  const tenantOptions = [
+    { value: '', label: 'Chọn khách thuê liên kết' },
+    ...manager.tenants.map(tenant => ({ value: tenant.id, label: `${tenant.name} — ${tenant.phone}` }))
+  ];
+  $('#modalFields').innerHTML =
+    formGroup('username', 'Tên đăng nhập', 'text', user?.username || '', {
+      readonly: Boolean(user),
+      placeholder: 'Ví dụ: nhanvien02',
+      hint: user ? 'Tên đăng nhập không thể thay đổi.' : 'Dùng làm tên đăng nhập.'
+    }) +
+    formGroup('name', 'Họ và tên', 'text', user?.name || '', { placeholder: 'Nguyễn Văn A' }) +
+    formGroup('password', 'Mật khẩu', 'password', '', {
+      required: !user,
+      hint: user ? 'Để trống nếu không muốn đổi mật khẩu.' : 'Tối thiểu 6 ký tự.'
+    }) +
+    selectGroup('role', 'Vai trò', user?.role || 'staff', [
+      { value: 'admin', label: roleLabels.admin },
+      { value: 'staff', label: roleLabels.staff },
+      { value: 'customer', label: roleLabels.customer }
+    ], { disabled: isCurrentUser }) +
+    selectGroup('tenantId', 'Hồ sơ khách thuê', user?.tenantId || '', tenantOptions, { required: false });
+  if (isCurrentUser) {
+    $('#modalFields').insertAdjacentHTML('beforeend', '<small class="form-hint full">Không thể tự thay đổi vai trò tài khoản đang đăng nhập.</small>');
+  }
+}
+
 function buildLeaseForm(id) {
   const item = id ? manager.lease(id) : { apartmentId: '', tenantId: '', startDate: toISODate(new Date()), endDate: addMonths(12), rent: '', deposit: '', notes: '' };
   const tenant = item.tenantId ? manager.tenant(item.tenantId) : null;
+  const salesStaff = AUTH_USERS.filter(user => user.role === 'staff');
   const availableApartments = manager.apartments.filter(apartment => {
     const otherLease = manager.activeLeaseForApartment(apartment.id, id);
     return (!otherLease && apartment.baseStatus !== 'maintenance') || apartment.id === item.apartmentId;
   });
   const apartmentOptions = [{ value: '', label: 'Chọn căn hộ' }, ...availableApartments.map(apartment => ({ value: apartment.id, label: `${apartment.unitNumber} — ${apartment.building}` }))];
+  const apartmentLock = item.apartmentId ? manager.activeLockForApartment(item.apartmentId) : null;
+  const agentId = item.agentId || apartmentLock?.userId || tenant?.agentId || (isStaff() ? getSession().username : '');
   $('#modalFields').innerHTML =
     selectGroup('apartmentId', 'Căn hộ', item.apartmentId, apartmentOptions) +
     formGroup('tenantName', 'Tên khách thuê', 'text', tenant?.name || '', { placeholder: 'Người thuê tự nhập họ và tên' }) +
@@ -799,11 +897,22 @@ function buildLeaseForm(id) {
     formGroup('endDate', 'Ngày kết thúc', 'date', item.endDate) +
     formGroup('rent', 'Giá thuê/tháng (VNĐ)', 'number', item.rent, { min: 0 }) +
     formGroup('deposit', 'Tiền đặt cọc (VNĐ)', 'number', item.deposit, { min: 0 }) +
+    (getSession()?.role === 'admin'
+      ? selectGroup('agentId', 'Nhân viên sale phụ trách', agentId, [
+        { value: '', label: 'Chưa phân công' },
+        ...salesStaff.map(user => ({ value: user.username, label: user.name }))
+      ], { required: false })
+      : salesField(agentId)) +
     (getSession()?.role === 'admin' ? formGroup('commissionRate', 'Hoa hồng nhân viên (%)', 'number', item.commissionRate ?? 5, { min: 0 }) : '') +
     `<div class="form-group full"><label for="field-notes">Điều khoản/Ghi chú</label><textarea id="field-notes" name="notes" placeholder="Ghi chú thêm...">${escapeHTML(item.notes || '')}</textarea></div>`;
 
   $('#field-apartmentId').addEventListener('change', event => {
     const apartment = manager.apartment(event.target.value);
+    const lock = apartment ? manager.activeLockForApartment(apartment.id) : null;
+    const inferredAgentId = item.agentId || lock?.userId || tenant?.agentId || (isStaff() ? getSession().username : '');
+    const agentSelect = $('#field-agentId');
+    if (getSession()?.role === 'admin' && agentSelect && !item.agentId) agentSelect.value = inferredAgentId;
+    else updateSalesField(inferredAgentId);
     if (apartment && !$('#field-rent').value) {
       $('#field-rent').value = apartment.rent;
       $('#field-deposit').value = apartment.rent * 2;
@@ -813,6 +922,7 @@ function buildLeaseForm(id) {
 
 function buildPaymentForm(id) {
   const item = id ? manager.payments.find(payment => payment.id === id) : { leaseId: '', period: currentPeriod(), dueDate: addDays(5), amount: '', paidDate: '', status: 'unpaid' };
+  const selectedLease = manager.lease(item.leaseId);
   const leaseOptions = [{ value: '', label: 'Chọn hợp đồng' }, ...manager.leases.filter(lease => manager.leaseStatus(lease) !== 'expired' || lease.id === item.leaseId).map(lease => {
     const tenant = manager.tenant(lease.tenantId);
     const apartment = manager.apartment(lease.apartmentId);
@@ -823,12 +933,16 @@ function buildPaymentForm(id) {
     formGroup('period', 'Kỳ thanh toán', 'month', item.period) +
     formGroup('dueDate', 'Hạn thanh toán', 'date', item.dueDate) +
     formGroup('amount', 'Số tiền (VNĐ)', 'number', item.amount, { min: 0 }) +
+    salesField(selectedLease?.agentId || '') +
     selectGroup('status', 'Trạng thái', item.status, [{ value: 'unpaid', label: 'Chưa thanh toán' }, { value: 'paid', label: 'Đã thanh toán' }]) +
     formGroup('paidDate', 'Ngày thanh toán', 'date', item.paidDate, { required: false, hint: 'Bắt buộc khi trạng thái là Đã thanh toán.' });
 
   $('#field-leaseId').addEventListener('change', event => {
     const lease = manager.lease(event.target.value);
-    if (lease) $('#field-amount').value = lease.rent;
+    if (lease) {
+      $('#field-amount').value = lease.rent;
+      updateSalesField(lease.agentId || '');
+    }
   });
   $('#field-status').addEventListener('change', event => {
     if (event.target.value === 'paid' && !$('#field-paidDate').value) $('#field-paidDate').value = toISODate(new Date());
@@ -846,6 +960,7 @@ function buildContractRequestForm(apartmentId = '') {
   }));
   $('#modalFields').innerHTML =
     selectGroup('apartmentId', 'Căn hộ đang giữ', apartmentId, options) +
+    salesField(getSession().username) +
     formGroup('tenantName', 'Tên khách hàng', 'text', '', { placeholder: 'Nguyễn Văn A' }) +
     formGroup('tenantPhone', 'Số điện thoại', 'tel', '', { placeholder: '09xx xxx xxx' }) +
     formGroup('tenantEmail', 'Email', 'email', '', { required: false, placeholder: 'name@example.com' }) +
@@ -906,7 +1021,12 @@ function submitEntityForm(event) {
     if (type === 'payment') savePayment(values, id);
     if (type === 'contractRequest') saveContractRequest(values);
     if (type === 'support' || type === 'complaint') saveSupportRequest(values, type);
+    if (type === 'user') saveUser(values, id);
     closeFormModal();
+    if (type === 'user') {
+      applyPermissions();
+      switchView(state.currentView, false);
+    }
     renderAll();
     showToast(editing ? 'Đã cập nhật dữ liệu' : 'Đã thêm dữ liệu mới', 'Các thay đổi đã được lưu trên trình duyệt.');
   } catch (error) {
@@ -943,6 +1063,63 @@ function saveTenant(values, id) {
   });
 }
 
+function saveUser(values, username) {
+  if (getSession()?.role !== 'admin') throw new Error('Chỉ quản trị viên được quản lý tài khoản.');
+  const oldUser = username ? AUTH_USERS.find(user => user.username === username) : null;
+  const nextUsername = oldUser?.username || values.username.trim();
+  const role = oldUser?.username === getSession().username
+    ? oldUser.role
+    : values.role;
+  const name = values.name.trim();
+  const password = values.password || oldUser?.password || '';
+  if (!/^[a-zA-Z0-9._-]{3,30}$/.test(nextUsername)) throw new Error('Tên đăng nhập cần 3–30 ký tự, chỉ gồm chữ, số, dấu chấm, gạch dưới hoặc gạch ngang.');
+  if (!name) throw new Error('Vui lòng nhập họ tên.');
+  if (!['admin', 'staff', 'customer'].includes(role)) throw new Error('Vai trò không hợp lệ.');
+  if (password.length < 6) throw new Error('Mật khẩu cần ít nhất 6 ký tự.');
+  if (!oldUser && AUTH_USERS.some(user => user.username.toLowerCase() === nextUsername.toLowerCase())) {
+    throw new Error('Tên đăng nhập đã được sử dụng.');
+  }
+  if (role === 'customer' && !manager.tenant(values.tenantId || oldUser?.tenantId)) {
+    throw new Error('Hãy liên kết tài khoản khách hàng với hồ sơ khách thuê.');
+  }
+  const tenantId = role === 'customer' ? values.tenantId || oldUser?.tenantId : '';
+  if (tenantId && AUTH_USERS.some(user => user.username !== username && user.role === 'customer' && user.tenantId === tenantId)) {
+    throw new Error('Khách thuê này đã được liên kết với một tài khoản khác.');
+  }
+  const updated = { username: nextUsername, password, name, role, ...(tenantId ? { tenantId } : {}) };
+  if (oldUser) Object.assign(oldUser, updated);
+  else AUTH_USERS.push(updated);
+  saveAuthUsers();
+}
+
+function requestDeleteUser(username) {
+  if (getSession()?.role !== 'admin') return;
+  if (username === getSession().username) {
+    showToast('Không thể xóa tài khoản', 'Bạn không thể xóa tài khoản đang đăng nhập.', 'error');
+    return;
+  }
+  const user = AUTH_USERS.find(item => item.username === username);
+  if (!user) return;
+  $('#confirmTitle').textContent = `Xóa tài khoản ${user.name}?`;
+  $('#confirmMessage').textContent = 'Tài khoản sẽ không thể đăng nhập. Lịch sử hợp đồng vẫn được giữ lại.';
+  state.confirmAction = () => deleteUser(username);
+  openConfirm();
+}
+
+function deleteUser(username) {
+  const user = AUTH_USERS.find(item => item.username === username);
+  if (!user || getSession()?.role !== 'admin') return;
+  if (user.role === 'admin' && AUTH_USERS.filter(item => item.role === 'admin').length <= 1) {
+    closeConfirm();
+    showToast('Không thể xóa tài khoản', 'Hệ thống cần ít nhất một tài khoản quản trị viên.', 'error');
+    return;
+  }
+  AUTH_USERS.splice(AUTH_USERS.indexOf(user), 1);
+  saveAuthUsers();
+  closeConfirm();
+  renderAll();
+}
+
 function saveLease(values, id) {
   if (values.endDate <= values.startDate) throw new Error('Ngày kết thúc phải sau ngày bắt đầu.');
   const apartment = manager.apartment(values.apartmentId);
@@ -954,6 +1131,7 @@ function saveLease(values, id) {
 
   const oldLease = id ? manager.lease(id) : null;
   const oldTenant = oldLease ? manager.tenant(oldLease.tenantId) : null;
+  const apartmentLock = manager.activeLockForApartment(apartment.id);
   const commissionRate = values.commissionRate !== undefined && values.commissionRate !== ''
     ? Number(values.commissionRate)
     : oldLease?.commissionRate ?? 5;
@@ -965,6 +1143,12 @@ function saveLease(values, id) {
   let tenant = tenantWithEmail && tenantWithEmail.id !== oldTenant?.id
     ? tenantWithEmail
     : oldTenant || tenantWithEmail;
+  const candidateAgentId = oldLease?.agentId || apartmentLock?.userId || tenant?.agentId || (isStaff() ? getSession().username : '');
+  const selectedAgentId = getSession()?.role === 'admin' && values.agentId !== undefined ? values.agentId : candidateAgentId;
+  if (selectedAgentId && !AUTH_USERS.some(user => user.username === selectedAgentId && user.role === 'staff')) {
+    throw new Error('Nhân viên sale được chọn không hợp lệ.');
+  }
+  const agentId = selectedAgentId || '';
   if (tenant && manager.activeLeaseForTenant(tenant.id, id)) throw new Error('Khách thuê đã có một hợp đồng hiệu lực.');
 
   tenant = {
@@ -975,13 +1159,14 @@ function saveLease(values, id) {
     phone: values.tenantPhone.trim() || tenant?.phone || '',
     idNumber: tenant?.idNumber || '',
     address: tenant?.address || '',
-    moveIn: tenant?.moveIn || values.startDate
+    moveIn: tenant?.moveIn || values.startDate,
+    agentId
   };
   const generatedId = id || `HD-${String(Date.now()).slice(-6)}`;
   manager.upsert('tenants', tenant);
   manager.upsert('leases', {
     id: generatedId, apartmentId: values.apartmentId, tenantId: tenant.id,
-    agentId: tenant.agentId || oldLease?.agentId || '',
+    agentId,
     startDate: values.startDate, endDate: values.endDate, rent: Number(values.rent),
     deposit: Number(values.deposit), commissionRate, notes: values.notes.trim()
   });
@@ -1135,13 +1320,16 @@ function resolveSupportRequest(requestId) {
 }
 
 function savePayment(values, id) {
+  const lease = manager.lease(values.leaseId);
+  if (!lease) throw new Error('Vui lòng chọn hợp đồng hợp lệ.');
   if (values.status === 'paid' && !values.paidDate) throw new Error('Vui lòng nhập ngày thanh toán.');
   const duplicate = manager.payments.find(item => item.leaseId === values.leaseId && item.period === values.period && item.id !== id);
   if (duplicate) throw new Error('Kỳ thanh toán này đã tồn tại cho hợp đồng đã chọn.');
   manager.upsert('payments', {
     id: id || `GD-${String(Date.now()).slice(-6)}`,
     leaseId: values.leaseId, period: values.period, dueDate: values.dueDate,
-    amount: Number(values.amount), paidDate: values.status === 'paid' ? values.paidDate : '', status: values.status
+    amount: Number(values.amount), paidDate: values.status === 'paid' ? values.paidDate : '', status: values.status,
+    agentId: lease.agentId || ''
   });
 }
 
@@ -1313,6 +1501,7 @@ function bindEvents() {
     const approveButton = event.target.closest('[data-approve-contract]');
     const rejectButton = event.target.closest('[data-reject-contract]');
     const resolveButton = event.target.closest('[data-resolve-support]');
+    const deleteUserButton = event.target.closest('[data-delete-user]');
     if (editButton) openEntityModal(editButton.dataset.edit, editButton.dataset.id);
     if (deleteButton) requestDelete(deleteButton.dataset.delete, deleteButton.dataset.id);
     if (lockButton) {
@@ -1325,6 +1514,7 @@ function bindEvents() {
     if (approveButton) decideContractRequest(approveButton.dataset.approveContract, true);
     if (rejectButton) decideContractRequest(rejectButton.dataset.rejectContract, false);
     if (resolveButton) resolveSupportRequest(resolveButton.dataset.resolveSupport);
+    if (deleteUserButton) requestDeleteUser(deleteUserButton.dataset.deleteUser);
   });
 
   $$('.view-search').forEach(input => input.addEventListener('input', event => {
@@ -1392,6 +1582,7 @@ function renderCurrentList(view) {
   if (view === 'requests') renderContractRequests();
   if (view === 'reports') renderReports();
   if (view === 'support') renderSupportRequests();
+  if (view === 'users') renderUsers();
 }
 
 function initialize() {

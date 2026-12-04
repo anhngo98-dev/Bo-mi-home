@@ -337,6 +337,8 @@ body[data-role="customer"] .view[data-view-panel="leases"] td:last-child:not(.em
 .form-group input, .form-group select, .form-group textarea { width: 100%; min-height: 42px; padding: 9px 11px; border: 1px solid #dfe4ec; border-radius: 9px; outline: 0; color: var(--text); background: #fff; font-size: 11px; transition: .15s ease; }
 .form-group textarea { min-height: 76px; resize: vertical; }
 .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: #78a5fa; box-shadow: 0 0 0 3px #eff6ff; }
+.form-group input[readonly] { color: #64748b; background: #f1f5f9; cursor: not-allowed; }
+.sales-assignment input[readonly] { font-weight: 600; }
 .form-hint { color: #97a0ae; font-size: 8px; }
 .modal-footer { display: flex; justify-content: flex-end; gap: 9px; padding: 15px 24px 20px; border-top: 1px solid var(--line); }
 .confirm-modal { width: min(410px, 100%); padding: 28px; text-align: center; }

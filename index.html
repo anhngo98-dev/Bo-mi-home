@@ -77,6 +77,9 @@
         <button class="nav-item" type="button" data-view="support">
           <span class="nav-icon">?</span><span>Hỗ trợ & khiếu nại</span><span class="nav-count" id="supportNavCount">0</span>
         </button>
+        <button class="nav-item" type="button" data-view="users">
+          <span class="nav-icon">♙</span><span>Nhân viên & phân quyền</span>
+        </button>
       </nav>
 
       <div class="sidebar-footer">
@@ -254,7 +257,7 @@
             </div>
             <div class="table-wrap">
               <table>
-                <thead><tr><th>Mã HĐ</th><th>Khách thuê</th><th>Căn hộ</th><th>Thời hạn</th><th>Giá thuê/tháng</th><th>Trạng thái</th><th></th></tr></thead>
+                <thead><tr><th>Mã HĐ</th><th>Khách thuê</th><th>Căn hộ</th><th>Thời hạn</th><th>Giá thuê/tháng</th><th>Nhân viên sale</th><th>Trạng thái</th><th></th></tr></thead>
                 <tbody id="leasesTableBody"></tbody>
               </table>
             </div>
@@ -280,7 +283,7 @@
             </div>
             <div class="table-wrap">
               <table>
-                <thead><tr><th>Mã GD</th><th>Khách thuê</th><th>Căn hộ</th><th>Kỳ thanh toán</th><th>Hạn thanh toán</th><th>Số tiền</th><th>Trạng thái</th><th></th></tr></thead>
+                <thead><tr><th>Mã GD</th><th>Khách thuê</th><th>Căn hộ</th><th>Kỳ thanh toán</th><th>Hạn thanh toán</th><th>Nhân viên sale</th><th>Số tiền</th><th>Trạng thái</th><th></th></tr></thead>
                 <tbody id="paymentsTableBody"></tbody>
               </table>
             </div>
@@ -333,6 +336,22 @@
               <table>
                 <thead><tr><th>Mã yêu cầu</th><th>Loại</th><th>Tiêu đề</th><th>Căn hộ</th><th>Ngày gửi</th><th>Trạng thái</th><th></th></tr></thead>
                 <tbody id="supportRequestsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="usersView" data-view-panel="users">
+          <div class="section-toolbar">
+            <div><h2>Nhân viên & phân quyền</h2><p>Tạo tài khoản, thay đổi vai trò và liên kết tài khoản khách hàng.</p></div>
+            <button class="btn btn-primary" type="button" data-action="add-user">＋ Thêm tài khoản</button>
+          </div>
+          <div class="panel list-panel">
+            <div class="table-tools"><span class="record-count" id="usersCountLabel">0 tài khoản</span></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Tài khoản</th><th>Vai trò</th><th>Khách hàng liên kết</th><th></th></tr></thead>
+                <tbody id="usersTableBody"></tbody>
               </table>
             </div>
           </div>
