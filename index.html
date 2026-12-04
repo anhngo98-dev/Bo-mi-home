@@ -38,7 +38,7 @@
         <p>Tài khoản demo</p>
         <button type="button" data-demo-user="admin"><span>Quản trị viên</span><small>admin / admin123</small></button>
         <button type="button" data-demo-user="staff"><span>Nhân viên</span><small>staff / staff123</small></button>
-        <button type="button" data-demo-user="viewer"><span>Người xem</span><small>viewer / viewer123</small></button>
+        <button type="button" data-demo-user="customer"><span>Khách hàng</span><small>customer / customer123</small></button>
       </div>
     </section>
   </div>
@@ -66,6 +66,15 @@
         </button>
         <button class="nav-item" type="button" data-view="payments">
           <span class="nav-icon">₫</span><span>Thanh toán</span>
+        </button>
+        <button class="nav-item" type="button" data-view="requests">
+          <span class="nav-icon">⇄</span><span>Yêu cầu hợp đồng</span><span class="nav-count" id="contractRequestNavCount">0</span>
+        </button>
+        <button class="nav-item" type="button" data-view="reports">
+          <span class="nav-icon">▤</span><span>Doanh thu & hoa hồng</span>
+        </button>
+        <button class="nav-item" type="button" data-view="support">
+          <span class="nav-icon">?</span><span>Hỗ trợ & khiếu nại</span><span class="nav-count" id="supportNavCount">0</span>
         </button>
       </nav>
 
@@ -198,7 +207,7 @@
           <div class="panel list-panel">
             <div class="table-tools">
               <label class="table-search"><span>⌕</span><input class="view-search" data-target="apartments" type="search" placeholder="Tìm theo mã căn hộ, tòa nhà..."></label>
-              <select class="filter-select" id="apartmentStatusFilter" aria-label="Lọc trạng thái căn hộ"><option value="all">Tất cả trạng thái</option><option value="occupied">Đang thuê</option><option value="vacant">Còn trống</option><option value="maintenance">Bảo trì</option></select>
+              <select class="filter-select" id="apartmentStatusFilter" aria-label="Lọc trạng thái căn hộ"><option value="all">Tất cả trạng thái</option><option value="occupied">Đang thuê</option><option value="reserved">Đang giữ cọc</option><option value="vacant">Còn trống</option><option value="maintenance">Bảo trì</option></select>
               <span class="record-count" id="apartmentCountLabel">0 căn hộ</span>
             </div>
             <div class="table-wrap">
@@ -272,6 +281,57 @@
               <table>
                 <thead><tr><th>Mã GD</th><th>Khách thuê</th><th>Căn hộ</th><th>Kỳ thanh toán</th><th>Hạn thanh toán</th><th>Số tiền</th><th>Trạng thái</th><th></th></tr></thead>
                 <tbody id="paymentsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="requestsView" data-view-panel="requests">
+          <div class="section-toolbar">
+            <div><h2 id="requestsHeading">Yêu cầu hợp đồng</h2><p id="requestsDescription">Theo dõi đề nghị tạo hợp đồng và quyết định phê duyệt.</p></div>
+          </div>
+          <div class="panel list-panel">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Mã yêu cầu</th><th>Khách hàng</th><th>Căn hộ</th><th>Thời hạn</th><th>Tiền thuê / cọc</th><th>Nhân viên</th><th>Trạng thái</th><th></th></tr></thead>
+                <tbody id="contractRequestsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="reportsView" data-view-panel="reports">
+          <div class="section-toolbar">
+            <div><h2 id="reportsHeading">Báo cáo</h2><p id="reportsDescription">Doanh thu, giao dịch và hiệu quả kinh doanh.</p></div>
+          </div>
+          <div class="mini-stats report-stats">
+            <div><span id="reportMetricOneLabel">Doanh thu</span><strong id="reportMetricOne">0 ₫</strong></div>
+            <div><span id="reportMetricTwoLabel">Số hợp đồng</span><strong id="reportMetricTwo">0</strong></div>
+            <div><span id="reportMetricThreeLabel">Hoa hồng</span><strong id="reportMetricThree">0 ₫</strong></div>
+          </div>
+          <div class="panel list-panel">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Nhân viên</th><th>Deal / hợp đồng</th><th>Doanh thu deal</th><th>Hoa hồng dự kiến</th></tr></thead>
+                <tbody id="reportsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="supportView" data-view-panel="support">
+          <div class="section-toolbar">
+            <div><h2>Hỗ trợ & khiếu nại</h2><p>Gửi yêu cầu và theo dõi phản hồi từ ban quản lý.</p></div>
+            <div class="toolbar-actions">
+              <button class="btn btn-secondary" type="button" data-action="add-complaint">Gửi khiếu nại</button>
+              <button class="btn btn-primary" type="button" data-action="add-support">Yêu cầu hỗ trợ</button>
+            </div>
+          </div>
+          <div class="panel list-panel">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Mã yêu cầu</th><th>Loại</th><th>Tiêu đề</th><th>Căn hộ</th><th>Ngày gửi</th><th>Trạng thái</th><th></th></tr></thead>
+                <tbody id="supportRequestsBody"></tbody>
               </table>
             </div>
           </div>

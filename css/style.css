@@ -267,16 +267,21 @@ tbody tr:hover { background: #fbfdff; }
 .action-btn { display: grid; place-items: center; width: 29px; height: 29px; border: 1px solid transparent; border-radius: 7px; color: #7b8492; background: transparent; }
 .action-btn:hover { color: var(--primary); border-color: #dbeafe; background: var(--primary-soft); }
 .action-btn.delete:hover { color: var(--red); border-color: #fecaca; background: var(--red-soft); }
-body[data-role="staff"] .view[data-view-panel="apartments"] th:last-child,
-body[data-role="staff"] .view[data-view-panel="apartments"] td:last-child:not(.empty-state),
-body[data-role="staff"] .view[data-view-panel="leases"] th:last-child,
-body[data-role="staff"] .view[data-view-panel="leases"] td:last-child:not(.empty-state),
-body[data-role="staff"] .view[data-view-panel="payments"] th:last-child,
-body[data-role="staff"] .view[data-view-panel="payments"] td:last-child:not(.empty-state),
-body[data-role="viewer"] .view[data-view-panel="apartments"] th:last-child,
-body[data-role="viewer"] .view[data-view-panel="apartments"] td:last-child:not(.empty-state),
-body[data-role="viewer"] .view[data-view-panel="leases"] th:last-child,
-body[data-role="viewer"] .view[data-view-panel="leases"] td:last-child:not(.empty-state) { display: none; }
+body[data-role="customer"] .view[data-view-panel="apartments"] th:last-child,
+body[data-role="customer"] .view[data-view-panel="apartments"] td:last-child:not(.empty-state),
+body[data-role="customer"] .view[data-view-panel="leases"] th:last-child,
+body[data-role="customer"] .view[data-view-panel="leases"] td:last-child:not(.empty-state) { display: none; }
+.status-badge.reserved { color: #1d4ed8; background: #eff6ff; }
+.status-badge.reserved::before { background: #3b82f6; }
+.status-badge.pending { color: #a16207; background: var(--orange-soft); }
+.status-badge.pending::before { background: var(--orange); }
+.status-badge.rejected { color: #b91c1c; background: var(--red-soft); }
+.status-badge.rejected::before { background: var(--red); }
+.status-badge.resolved { color: #15803d; background: var(--green-soft); }
+.status-badge.resolved::before { background: var(--green); }
+.status-badge.open, .status-badge.in_progress { color: #1d4ed8; background: var(--primary-soft); }
+.status-badge.open::before, .status-badge.in_progress::before { background: var(--primary); }
+.toolbar-actions { display: flex; gap: 8px; }
 .empty-state { padding: 38px !important; color: var(--muted); text-align: center; }
 .empty-state span { display: block; margin-bottom: 6px; font-size: 25px; }
 
